@@ -87,7 +87,7 @@ if (($missing -or $differs) -and -not $Force) {
 $newApp = Join-Path $Here 'app.html'; $newIdx = Join-Path $Here 'index.html'
 foreach ($f in @($newApp, $newIdx)) { if (-not (Test-Path -LiteralPath $f)) { throw "Missing $f next to this script." } }
 $appText = Get-Content -Raw -LiteralPath $newApp
-foreach ($marker in @('c-rmode', 'c-units', 'wideLiftCols', 'isSided', 'Strength categories')) {
+foreach ($marker in @('c-rmode', 'c-units', 'wideLiftCols', 'isSided', 'waitMsg', 'Strength categories')) {
   if ($appText -notmatch [regex]::Escape($marker)) { throw "app.html does not look like the updated radar (missing '$marker')." }
 }
 if ($DryRun) { Say 'Dry run: checks passed, nothing copied or deployed.' 'Green'; return }

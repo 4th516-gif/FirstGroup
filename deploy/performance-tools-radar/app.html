@@ -595,7 +595,7 @@ function readList(text,kind){
 /* ---------- settings ---------- */
 function cfg(){const c={};Object.keys(CFG_IDS).forEach(k=>{const el=$(CFG_IDS[k]);c[k]=el?el.value:DEF[k];});
   c.gap=Math.max(1,Math.round(num(c.gap)||15));if(c.jumpu!=="in")c.jumpu="cm";c.bikes=num(c.bikes)||300;c.masd=num(c.masd)||1500;c.gyd=num(c.gyd)||10;c.gcut=(num(c.gcut)||10)/100;if(!COND[c.wtest])c.wtest="bike";c.rmreps=[1,2,3].includes(+c.rmreps)?String(+c.rmreps):"3";if(c.rmunit!=="kg")c.rmunit="lb";if(c.units!=="metric")c.units="imperial";c.lu=c.units==="metric"?"kg":"lb";c.spd=c.units==="metric"?YD*3.6:MPH;c.su=c.units==="metric"?"km/h":"mph";if(!["sq","hg","off"].includes(c.isosub))c.isosub="sq";
-  c.qset=new Set(String(c.q||DEF.q).split(",").filter(k=>AX.some(a=>a.k===k)));applyUnits(c);return c;}
+  c.qset=new Set(String(c.q==null?DEF.q:c.q).split(",").filter(k=>AX.some(a=>a.k===k)));applyUnits(c);return c;}
 function setCfg(c){Object.keys(CFG_IDS).forEach(k=>{$(CFG_IDS[k]).value=c[k]!=null?c[k]:DEF[k];});syncCombos();}
 function unitOf(col){const m=String(col||"").match(/\[([^\]]+)\]/);return m?m[1]:"";}
 function dpOf(u){return u==="cm"||u==="in"||u==="W/kg"||u==="N/kg"?1:(u==="N"||u==="N/s"?0:2);}
@@ -713,9 +713,9 @@ function build(){
   aths.forEach(a=>{const p=pos(a);if(!posList.includes(p))posList.push(p);});
   const hasAx=k=>aths.some(a=>[1,2].some(w=>V[a]&&V[a][w]&&V[a][w][k]!=null)||Object.values(VB[a]||{}).some(o=>o[k]!=null));
   const off=new Set(AX.filter(ax=>!c.qset.has(ax.k)).map(ax=>ax.k));if(c.cmj===NONE){off.add("exp");off.add("rsi");}
-  if(c.acc===NONE)off.add("acc");if(c.fly===NONE)off.add("top");if(c.cod===NONE)off.add("cod");if(c.wtest==="none")off.add("wrk");
-  const en=AX.filter(ax=>!off.has(ax.k));let act=en.filter(ax=>hasAx(ax.k));if(act.length<3)act=en.slice();const dropped=en.filter(ax=>!act.includes(ax)),offAx=AX.filter(ax=>off.has(ax.k));
-  return {single,act,dropped,off,offAx,L,sub:SUB,typed:rmRows.filter(x=>x.typed),c,W,V,VB,base,blocks,inW1,fixed,G,aths,pos,isG,ref,T,posList,bad,outside,codNoSide,bikeBad,notOnRoster,fdTests:[...fdTests],ssTests:[...ssTests],conv:Object.assign({},CONV),days:allDays.filter(d=>d>=lo&&d<=hi),
+  LIFTK.forEach(k=>{if(c["l"+k]===NONE)off.add(k);});if(c.acc===NONE)off.add("acc");if(c.fly===NONE)off.add("top");if(c.cod===NONE)off.add("cod");if(c.wtest==="none")off.add("wrk");
+  const en=AX.filter(ax=>!off.has(ax.k));let act=en.filter(ax=>hasAx(ax.k));const ready=act.length>=3;const dropped=en.filter(ax=>!act.includes(ax)),offAx=AX.filter(ax=>off.has(ax.k));
+  return {ready,single,act,dropped,off,offAx,L,sub:SUB,typed:rmRows.filter(x=>x.typed),c,W,V,VB,base,blocks,inW1,fixed,G,aths,pos,isG,ref,T,posList,bad,outside,codNoSide,bikeBad,notOnRoster,fdTests:[...fdTests],ssTests:[...ssTests],conv:Object.assign({},CONV),days:allDays.filter(d=>d>=lo&&d<=hi),
     counts:{fd:fd.length,ss:ss.length,bike:COND[c.wtest].builder?cmN:bike.length,roster:roster.length,rm:rmRows.length},rosterNames:roster.map(r=>r.ath),
     fdCols:[...new Set(S.files.fd.flatMap(f=>(parseCSV(f.t.split(/\r?\n/)[0])[0]||[]).filter(h=>/\[|rsi/i.test(h))))]};
 }
@@ -919,21 +919,24 @@ function refreshSelects(){
   const ip=$("sel-ipos").value,list=M.aths.filter(a=>ip==="All positions"||M.pos(a)===ip);
   fillSel($("sel-ath"),list.map(a=>[a,a+"  ·  "+M.pos(a)]),true);
 }
-function pageFor(type){const M=S.model;if(!M)return null;
+function pageFor(type){const M=S.model;if(!M||!M.ready)return null;
   if(type==="team")return teamPages(M,$("sel-pos").value||"All positions");
   const a=$("sel-ath").value;return a?indPages(M,a):null;}
+function waitMsg(){const M=S.model;if(!M||!M.aths.length)return '<p class="note" style="padding:24px">No athletes in the loaded data yet.</p>';
+  if(M.ready)return '<p class="note" style="padding:24px">No athlete selected.</p>';const n=M.act.length;
+  return '<div class="note" style="padding:24px"><b style="font-family:var(--display);font-size:1.2rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)">Radar waiting: '+n+' of 3 qualities</b><br>The radar is drawn once at least 3 switched-on qualities have results'+(n?' (so far: '+esc(M.act.map(a=>a.name).join(", "))+')':'')+'. Switch qualities on under "Qualities on the radar", pick their tests under Setup, and load or type their results.</div>';}
 function showPreview(){
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.type===S.preview)));
   document.querySelectorAll(".rc").forEach(r=>r.dataset.on=String(r.dataset.type===S.preview));
   const p=pageFor(S.preview);$("cap").textContent="Letter landscape · "+(p&&p.length>1?"2 pages: radar, trends":"one page");
-  $("page").innerHTML=p?p.map(svgRender).join('<div style="height:14px;background:var(--bg)"></div>'):'<p class="note" style="padding:24px">No athletes in the loaded data yet.</p>';
+  $("page").innerHTML=p?p.map(svgRender).join('<div style="height:14px;background:var(--bg)"></div>'):waitMsg();
 }
 function readiness(M){
   if(S.sample)return {s:"none",t:"Example data loaded. Choose your exports to replace it."};
-  if(!S.files.fd.length&&!S.files.ss.length)return {s:"none",t:"No exports loaded yet."};
-  const en=AX.filter(ax=>!M.off.has(ax.k)),ok=en.filter(ax=>M.ref[ax.k].n>0&&M.ref[ax.k].sd),issues=[];if(en.length<3)issues.push("only "+en.length+" qualit"+(en.length===1?"y is":"ies are")+" switched on; a radar needs 3 or more (see Qualities on the radar, and the None choices under Setup)");
+  if(!M.aths.length)return {s:"none",t:"No results loaded yet."};
+  const en=AX.filter(ax=>!M.off.has(ax.k)),ok=en.filter(ax=>M.ref[ax.k].n>0&&M.ref[ax.k].sd),issues=[];if(!M.ready)issues.push("the radar is drawn once 3 qualities have results; "+M.act.length+" so far"+(en.length<3?", and only "+en.length+" switched on":""));
   if(!ok.length&&en.length)issues.push("no axis has preseason results (check the test names and metric columns under Setup)");
-  else if(ok.length<3)issues.push("only "+ok.length+" axis"+(ok.length>1?"es":"")+" with results ("+ok.map(a=>a.name).join(", ")+"); a radar needs 3 or more, so load the other exports");
+  else if(ok.length<3&&M.ready)issues.push("only "+ok.length+" axis"+(ok.length>1?"es":"")+" with results ("+ok.map(a=>a.name).join(", ")+"); a radar needs 3 or more, so load the other exports");
   if(!M.single&&en.length&&!en.some(ax=>M.aths.some(a=>val(M,a,2,ax.k)!=null)))issues.push("no end-of-season results (see Test windows)");
   if(M.bad)issues.push(M.bad+" rows with unreadable dates");
   return issues.length?{s:"warn",t:"Loaded, needs attention: "+issues.join("; ")+"."}:{s:"ok",t:"Data accepted · ready to calculate ("+ok.length+" of "+en.length+" axes switched on"+(M.single?", single testing session":"")+")."};
@@ -1002,7 +1005,7 @@ async function save(filename,blob){
 }
 function pdf(pages,title){const doc=new window.jspdf.jsPDF({unit:"pt",format:"letter",orientation:"landscape"});doc.setProperties({title});pdfRender(doc,pages);return doc.output("blob");}
 async function act(what){
-  if(!S.model)return;if(!window.jspdf){say("The PDF library did not load. Check the connection and reload.");return;}
+  if(!S.model)return;if(!S.model.ready){say("Nothing to save yet: the radar needs at least 3 qualities with results.");return;}if(!window.jspdf){say("The PDF library did not load. Check the connection and reload.");return;}
   const c=S.model.c,tag=slug([c.sport,c.team,c.season].join(" "));
   try{
     if(what==="team"){const ps=$("sel-pos").value;await save("radar-team-"+slug(ps)+"-"+tag+".pdf",pdf(teamPages(S.model,ps),"Performance Radar · Team · "+ps));}
@@ -1094,11 +1097,12 @@ function cmStore(el){const r=+el.dataset.r,k=el.dataset.k;
 /* ---------- qualities on the radar ---------- */
 function renderQ(c){const on=c.qset,n=on.size,box=$("qbox");
   if(!box.children.length)box.innerHTML=AX.map(ax=>'<label><input type="checkbox" data-q="'+ax.k+'"><span>'+esc(ax.name)+'</span></label>').join("");
-  box.querySelectorAll("input[data-q]").forEach(x=>{const ck=on.has(x.dataset.q);x.checked=ck;x.disabled=ck&&n<=3;});
-  $("qnote").textContent=n+" of "+AX.length+" switched on. A radar needs at least 3. A quality switched on but with no results in the files drops off by itself.";}
+  box.querySelectorAll("input[data-q]").forEach(x=>{const ck=on.has(x.dataset.q);x.checked=ck;x.disabled=false;});
+  const M=S.model,have=M?M.act.length:0;
+  $("qnote").innerHTML=n+" of "+AX.length+" switched on · "+have+" with results. The radar is drawn once 3 qualities have results, and adds a spoke for each one after that (up to "+AX.length+"). <button type=\"button\" class=\"ghost\" data-qall=\"1\" style=\"min-height:32px;padding:2px 10px;margin-left:6px\">All on</button><button type=\"button\" class=\"ghost\" data-qall=\"0\" style=\"min-height:32px;padding:2px 10px;margin-left:6px\">All off</button>";}
 /* ---------- strength categories ---------- */
-function renderLiftSel(M){LIFTK.forEach(k=>{const sel=$("c-l"+k),cur=sel.value||"auto",names=Object.keys(M.L[k].names).sort(natural);if(cur!=="auto"&&!names.includes(cur))names.push(cur);
-  sel.innerHTML='<option value="auto">Most tested'+(M.L[k].lift?" (now "+esc(M.L[k].lift)+")":"")+'</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");sel.value=cur;});}
+function renderLiftSel(M){LIFTK.forEach(k=>{const sel=$("c-l"+k),cur=sel.value||"auto",names=Object.keys(M.L[k].names).sort(natural);if(cur!=="auto"&&cur!==NONE&&!names.includes(cur))names.push(cur);
+  sel.innerHTML='<option value="auto">Most tested'+(M.L[k].lift?" (now "+esc(M.L[k].lift)+")":"")+'</option>'+names.filter(n=>n!==NONE).map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")+'<option value="'+NONE+'">None (leave off the radar)</option>';sel.value=cur;});}
 function renderLG(){const M=S.model;if(!M)return;const c=M.c,ath=cmAthletes(),res=LG.res[LG.win];
   document.querySelectorAll("#lg-win button").forEach(b=>b.setAttribute("aria-selected",String(+b.dataset.w===LG.win)));
   $("lg-date").value=LG.date[LG.win]||"";
@@ -1140,7 +1144,8 @@ let deb;const later=()=>{clearTimeout(deb);deb=setTimeout(generate,350);};
 $("c-units").addEventListener("change",()=>{$("c-jumpu").value=$("c-units").value==="metric"?"cm":"in";generate();});
 ["c-rmunit","c-rmreps"].forEach(id=>$(id).addEventListener("change",()=>{if(S.sample)useSample();}));
 $("qbox").addEventListener("change",e=>{const on=[...$("qbox").querySelectorAll("input[data-q]")].filter(x=>x.checked).map(x=>x.dataset.q);
-  if(on.length<3){e.target.checked=true;say("A radar needs at least 3 qualities.");return;}$("c-q").value=on.join(",");generate();});
+  $("c-q").value=on.join(",");generate();});
+$("qnote").addEventListener("click",e=>{const b=e.target.closest("button[data-qall]");if(!b)return;$("c-q").value=b.dataset.qall==="1"?AX.map(a=>a.k).join(","):"";generate();});
 $("lg-win").addEventListener("click",e=>{const b=e.target.closest("button[data-w]");if(!b)return;LG.win=+b.dataset.w;LG.sig="";renderLG();});
 $("lg-date").addEventListener("change",()=>{LG.date[LG.win]=$("lg-date").value;generate();});
 $("lg-grid").addEventListener("input",e=>{if(e.target.dataset.tb==="l"){lgStore(e.target);later();}});

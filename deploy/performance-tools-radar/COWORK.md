@@ -8,7 +8,7 @@ Change only the radar page. Every other tool on the site must stay exactly as it
 
 | File | Purpose |
 |---|---|
-| `app.html` | The new radar page (same as the claude.ai artifact "Performance Radar", version `1796671507-eeab`). |
+| `app.html` | The new radar page (same as the claude.ai artifact "Performance Radar", version `1796671759-a8f4`). |
 | `index.html` | The radar wrapper page. It's the same as production, minus the old `/radar-fix/fix.js` patch loader: the new page already contains those fixes, and the old patches would fight it. |
 | `production-manifest.json` | SHA-1 of all 101 files in the current production deployment (`dpl_4j3aYfX9WnDFiyDEYuPU94kYJjfA`). |
 | `deploy-radar.ps1` | Checks the local folder against production, swaps the two radar files (with a backup), and deploys. |
@@ -19,6 +19,7 @@ Change only the radar page. Every other tool on the site must stay exactly as it
 - **10-0-5:** added to the change-of-direction tests and scored like the 5-0-5 (mean of the best Left and best Right times).
 - **Lift entry:** the Lifts box now takes one row per athlete with a column per lift (`Athlete, Date, Back Squat, Bench Press, …`), and cells pasted straight from Excel. Previously both showed nothing. One line per lift still works.
 - **Units:** a new Units choice in Reports, Imperial (lb, in, mph) or Metric (kg, cm, km/h). It sets the units the report shows for lift loads, top speed, goalie rep speeds and jump height. "Loads entered in" under Setup is still the unit the data is typed in.
+- **Build from scratch:** every quality can be switched off (All on / All off buttons), and each strength category's lift can be set to None. The radar stays hidden until at least 3 switched-on qualities have results, then adds a spoke for each one after that, up to all 10.
 - **Also included:** the earlier artifact work. That covers None per quality, the 1RM/2RM/3RM strength scoring with the four strength categories, and the lift-entry grid.
 
 ## Steps
@@ -41,6 +42,7 @@ Change only the radar page. Every other tool on the site must stay exactly as it
    - **Report type** is in the Reports section, and **10-0-5** is in the Change of direction test list under Setup.
    - Switching **Units** to Metric changes the Squat values to kg and Top speed to km/h.
    - Pasting a few tab-separated lift rows into the **Lifts** box (Data section) fills the Squat / Hinge / Upper push / Upper pull spokes.
+   - **All off** under Qualities on the radar shows "Radar waiting: 0 of 3 qualities". Switching three back on draws a 3-spoke radar, and **All on** draws all 10.
    - No orange "update did not fully apply" bar.
 5. **Production:**
    ```powershell

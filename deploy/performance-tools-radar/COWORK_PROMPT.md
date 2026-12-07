@@ -19,6 +19,7 @@ Deploy the updated Performance Radar to my Vercel project "performance-tools" (t
    - Reports has **Report type** and **Units**. Switching Units to Metric shows Squat in kg and Top speed in km/h.
    - Under Setup, the Change of direction list includes **10-0-5**.
    - Pasting tab-separated lift rows (Athlete, Date, Lift, Load, Reps, Body mass) into the Lifts box fills the Squat / Hinge / Upper push / Upper pull spokes.
+   - Clicking **All off** (Qualities on the radar) hides the radar with "Radar waiting: 0 of 3", and **All on** brings back all 10 spokes.
    - No orange "update did not fully apply" bar.
    Send me the preview URL and what you saw.
 
